@@ -1,0 +1,214 @@
+{
+  "name": "Tägliche E-Mail-Zusammenfassung",
+  "nodes": [
+    {
+      "parameters": {
+        "sendTo": "test@gmail.com",
+        "subject": "=Tägliche TLDR-Newsletter-Zusammenfassung",
+        "message": "={{$json.html}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "141f16d1-3306-4a37-a20b-e824b822103c",
+      "name": "Finale E-Mail versenden",
+      "webhookId": "621e2850-22c5-45a5-8016-2c75f5352d14",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bkTDeTI10Jx9jEiM",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{$json.id}}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        224
+      ],
+      "id": "569c6e85-bb65-454c-8e9e-7ca423244d40",
+      "name": "Als gelesen markieren",
+      "webhookId": "c0baf8cf-6a79-4ba6-a905-80f89cfe8f04",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bkTDeTI10Jx9jEiM",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{$json.id}}",
+        "simple": false,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        0
+      ],
+      "id": "19a88d37-8e1e-42b3-a534-a564c5dfe4fe",
+      "name": "Einzelne Mails holen",
+      "webhookId": "58731c79-1363-4c20-8361-24f2074d949e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bkTDeTI10Jx9jEiM",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "filters": {
+          "q": "TLDR",
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "de374328-784c-4c07-a07c-94562e3d404b",
+      "name": "Alle E-Mails mit Betreff \"TLDR\" aussuchen",
+      "webhookId": "a5aeec28-3e3c-4262-88a3-0933fa3428aa",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bkTDeTI10Jx9jEiM",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "TODOs: \n- Mails erst nach erfolgreichem Versand der finalen E-Mail als gelesen markieren\n- Fehlerbehandlung einbauen",
+        "height": 128,
+        "width": 576
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        160,
+        416
+      ],
+      "typeVersion": 1,
+      "id": "ce34585f-82eb-4b71-869d-a91366dee2f5",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 15,
+              "triggerAtMinute": 45
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3a207fa5-9bc4-4cc2-8ce9-000923b5ea7e",
+      "name": "Postfach täglich prüfen"
+    },
+    {
+      "parameters": {
+        "jsCode": "let result = '<h1>TLDR Daily Digest</h1><hr>';\n\nfor (const item of items) {\n  const subject = item.json.subject || 'No subject';\n  const from = item.json.from?.text || 'Unknown sender';\n  const html = item.json.html || item.json.textAsHtml || '';\n\n  result += `\n    <h2>${subject}</h2>\n    <p><b>From:</b> ${from}</p>\n    <div>${html}</div>\n    <hr>\n  `;\n}\n\nreturn [\n  {\n    json: {\n      html: result\n    }\n  }\n];\n\n\n\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "79b17dda-16e1-4863-a55e-45085507cdf8",
+      "name": "Inhalte in eine Mail zusammenfügen"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Als gelesen markieren": {
+      "main": [
+        []
+      ]
+    },
+    "Einzelne Mails holen": {
+      "main": [
+        [
+          {
+            "node": "Inhalte in eine Mail zusammenfügen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alle E-Mails mit Betreff \"TLDR\" aussuchen": {
+      "main": [
+        [
+          {
+            "node": "Einzelne Mails holen",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Als gelesen markieren",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postfach täglich prüfen": {
+      "main": [
+        [
+          {
+            "node": "Alle E-Mails mit Betreff \"TLDR\" aussuchen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inhalte in eine Mail zusammenfügen": {
+      "main": [
+        [
+          {
+            "node": "Finale E-Mail versenden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0eeb96a3-6871-476f-83f5-2123b3450b9c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "effc4348434ac472ebc2d8ba11a5b8a5e2fbe5c13884c4b7ed9e5a744bbf15ff"
+  },
+  "id": "ZrZFREehzDg87buxuMYP7",
+  "tags": []
+}
